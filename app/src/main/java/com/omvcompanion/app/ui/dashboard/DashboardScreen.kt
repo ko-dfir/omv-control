@@ -265,9 +265,14 @@ fun DashboardScreen(serverId: String, onBack: () -> Unit, onEditServer: () -> Un
             }
         }
     ) { padding ->
-        val pagePadding = if (serverId == "demo") PaddingValues(bottom = padding.calculateBottomPadding()) else padding
-        Column(Modifier.fillMaxSize().padding(top = if (serverId == "demo") padding.calculateTopPadding() else 0.dp)) {
+        val pendingChanges = rememberPendingChanges(serverId, currentTab)
+        val pending by pendingChanges.state.collectAsStateWithLifecycle()
+        // Banners sit under the top bar, so the page below must not add the top inset again.
+        val banner = serverId == "demo" || pending.dirty || pending.busy
+        val pagePadding = if (banner) PaddingValues(bottom = padding.calculateBottomPadding()) else padding
+        Column(Modifier.fillMaxSize().padding(top = if (banner) padding.calculateTopPadding() else 0.dp)) {
         if (serverId == "demo") Text("DEMO · Sample data. Server actions are disabled.", Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(10.dp), style = MaterialTheme.typography.labelMedium)
+        PendingChangesBar(pendingChanges)
         when (currentTab) {
             1 -> StorageScreen(serverId, pagePadding, navigationQuery, navigationSection ?: "Drives") { uuid -> navigationSection = uuid; navigationQuery = ""; currentTab = 9 }
             2 -> ServicesScreen(serverId, pagePadding, navigationQuery)
