@@ -21,6 +21,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import com.omvcompanion.app.security.LocalNetworkAccess
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -45,6 +46,8 @@ class OmvRpcClient(
     pinnedCertSha256: String? = null,
     baseClient: OkHttpClient = OkHttpClient(),
     private val allowInsecureHttp: Boolean = false,
+    /** True when the OS currently forbids local-network connections (Android 17+ without permission). */
+    private val localNetworkBlocked: () -> Boolean = { false },
 ) {
     private val endpoints: MutableList<HttpUrl> = baseUrls
         .filter { it.isNotBlank() }
@@ -232,7 +235,14 @@ class OmvRpcClient(
         else -> false
     }
 
-    private fun describe(e: Throwable?): String = when (e) {
+    private fun describe(e: Throwable?): String = when {
+        // Android 17 makes blocked local-network connections look like timeouts or refusals.
+        (e is SocketTimeoutException || e is ConnectException || e is NoRouteToHostException) && localNetworkBlocked() ->
+            LocalNetworkAccess.BLOCKED_MESSAGE
+        else -> describeNetworkError(e)
+    }
+
+    private fun describeNetworkError(e: Throwable?): String = when (e) {
         is UnknownHostException -> "Unknown host: ${e.message}"
         is ConnectException -> "Cannot connect to the server (refused or unreachable)."
         is NoRouteToHostException -> "No route to host."

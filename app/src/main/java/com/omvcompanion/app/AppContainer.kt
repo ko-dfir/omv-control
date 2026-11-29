@@ -18,7 +18,10 @@ class AppContainer(context: Context) {
     }
 
     val serverRepository = ServerRepository(appContext.serverDataStore, json, CredentialCipher())
-    val sessionManager = SessionManager(serverRepository) { sshRunner.disconnect(it) }
+    val sessionManager = SessionManager(
+        serverRepository,
+        localNetworkBlocked = { !com.omvcompanion.app.security.LocalNetworkAccess.granted(appContext) },
+    ) { sshRunner.disconnect(it) }
     val sshRunner = com.omvcompanion.app.data.repo.SshRunner(serverRepository)
     val performanceRepository = com.omvcompanion.app.data.repo.PerformanceRepository(appContext, serverRepository, sshRunner)
     val systemRepository = SystemRepository(sessionManager) { id, info -> performanceRepository.recordLater(id, info) }

@@ -11,7 +11,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Owns one [OmvRpcClient] (and thus one OMV session) per saved server. */
-class SessionManager(private val servers: ServerRepository, private val onLogout: (String) -> Unit = {}) {
+class SessionManager(
+    private val servers: ServerRepository,
+    private val localNetworkBlocked: () -> Boolean = { false },
+    private val onLogout: (String) -> Unit = {},
+) {
 
     /** Shared base client so all servers reuse one connection pool / dispatcher. */
     private val baseHttp by lazy { OkHttpClient() }
@@ -38,6 +42,7 @@ class SessionManager(private val servers: ServerRepository, private val onLogout
             pinnedCertSha256 = profile.pinnedCertSha256,
             baseClient = baseHttp,
             allowInsecureHttp = profile.allowInsecureHttp,
+            localNetworkBlocked = localNetworkBlocked,
         )
     }
 

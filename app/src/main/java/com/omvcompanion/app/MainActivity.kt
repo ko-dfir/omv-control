@@ -35,7 +35,9 @@ class MainActivity : FragmentActivity() {
                 val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
                     com.omvcompanion.app.security.AppLock {
-                        screens.SaveableStateProvider("navigation") { AppNavHost(navigation) }
+                        com.omvcompanion.app.security.LocalNetworkPermissionGate {
+                            screens.SaveableStateProvider("navigation") { AppNavHost(navigation) }
+                        }
                     }
                 }
             }
